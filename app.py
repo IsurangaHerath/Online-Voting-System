@@ -375,5 +375,7 @@ def verified_required(f):
 
 
 if __name__ == '__main__':
-    app = create_app()
+    import os
+    env = os.environ.get('FLASK_ENV', 'development')
+    app = create_app(env)
     app.run(debug=True, host='0.0.0.0', port=5000)

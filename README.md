@@ -27,7 +27,23 @@ A secure, transparent, and democratic online voting platform built with Python F
 - MySQL Server
 - pip (Python package manager)
 
-## Installation
+## Quick Start (No Database Setup Required)
+
+For fastest setup, the app uses SQLite database by default:
+
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
+
+# 2. Run the application
+python run.py
+```
+
+The database will be created automatically on first run.
+
+---
+
+## Full Installation
 
 ### 1. Clone the Repository
 
@@ -36,25 +52,13 @@ git clone <repository-url>
 cd OnlineVotingSystem
 ```
 
-### 2. Create Virtual Environment
-
-```bash
-# Windows
-python -m venv venv
-venv\Scripts\activate
-
-# Linux/Mac
-python3 -m venv venv
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
+### 2. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables
+### 3. Configure Environment Variables
 
 Copy `.env.example` to `.env` and update the values:
 
@@ -83,25 +87,42 @@ APP_URL=http://localhost:5000
 VOTE_ENCRYPTION_KEY=your-encryption-key
 ```
 
-### 5. Create Database
+### 4. Create Database
 
-```bash
-# Login to MySQL
-mysql -u root -p
-
-# Run the schema
-source schema.sql
-```
-
-Or create the database manually:
+First, create an empty database:
 
 ```sql
 CREATE DATABASE online_voting_system;
 ```
 
-### 6. Run the Application
+Then import the schema. For Windows Command Prompt:
+```bash
+mysql -u root -p online_voting_system < schema.sql
+```
+
+For Windows PowerShell:
+```powershell
+Get-Content schema.sql | mysql -u root -p online_voting_system
+```
+
+For Linux/Mac:
+```bash
+mysql -u root -p online_voting_system < schema.sql
+```
+
+Or interactively in MySQL:
+```sql
+USE online_voting_system;
+SOURCE schema.sql;
+```
+
+### 7. Run the Application
 
 ```bash
+# Using the startup script (recommended)
+python run.py
+
+# Or directly with Flask
 python app.py
 ```
 

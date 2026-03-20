@@ -43,28 +43,29 @@ def dashboard():
 @admin_required
 def add_candidate():
     """Add new candidate."""
-    form = CandidateForm()
-    
-    if request.method == 'POST' and form.validate_on_submit():
-        try:
-            candidate = Candidate(
-                name=form.name.data,
-                party=form.party.data,
-                description=form.description.data,
-                image_url=form.image_url.data,
-                is_active=True
-            )
-            
-            db.session.add(candidate)
-            db.session.commit()
-            
-            flash(f'Candidate "{candidate.name}" added successfully!', 'success')
-            return redirect(url_for('admin.view_candidates'))
-            
-        except Exception as e:
-            db.session.rollback()
-            current_app.logger.error(f'Error adding candidate: {e}')
-            flash('An error occurred while adding the candidate.', 'danger')
+    with current_app.app_context():
+        form = CandidateForm()
+        
+        if request.method == 'POST' and form.validate_on_submit():
+            try:
+                candidate = Candidate(
+                    name=form.name.data,
+                    party=form.party.data,
+                    description=form.description.data,
+                    image_url=form.image_url.data,
+                    is_active=True
+                )
+                
+                db.session.add(candidate)
+                db.session.commit()
+                
+                flash(f'Candidate "{candidate.name}" added successfully!', 'success')
+                return redirect(url_for('admin.view_candidates'))
+                
+            except Exception as e:
+                db.session.rollback()
+                current_app.logger.error(f'Error adding candidate: {e}')
+                flash('An error occurred while adding the candidate.', 'danger')
     
     return render_template('admin/add_candidate.html', form=form)
 

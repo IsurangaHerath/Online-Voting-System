@@ -17,35 +17,32 @@ def register():
             return redirect(url_for('admin.dashboard'))
         return redirect(url_for('voter.dashboard'))
     
-    form = RegistrationForm()
-    
-    if request.method == 'POST' and form.validate_on_submit():
-        try:
-            user = User(
-                username=form.username.data,
-                email=form.email.data,
-                role='voter',
-                is_verified=False,
-                verification_token=secrets.token_urlsafe(32)
-            )
-            user.set_password(form.password.data)
-            
-            db.session.add(user)
-            db.session.commit()
-            
+    with current_app.app_context():
+        form = RegistrationForm()
+        
+        if request.method == 'POST' and form.validate_on_submit():
             try:
-                send_verification_email(user)
-                flash('Registration successful! Please check your email to verify your account.', 'success')
+                # Auto-verify for development/testing
+                user = User(
+                    username=form.username.data,
+                    email=form.email.data,
+                    role='voter',
+                    is_verified=True,
+                    verification_token=None
+                )
+                user.set_password(form.password.data)
+                
+                db.session.add(user)
+                db.session.commit()
+                
+                flash('Registration successful! You can now login.', 'success')
+                
+                return redirect(url_for('auth.register_success'))
+                
             except Exception as e:
-                current_app.logger.error(f'Failed to send verification email: {e}')
-                flash('Registration successful! However, we could not send the verification email. Please contact support.', 'warning')
-            
-            return redirect(url_for('auth.register_success'))
-            
-        except Exception as e:
-            db.session.rollback()
-            current_app.logger.error(f'Registration error: {e}')
-            flash('An error occurred during registration. Please try again.', 'danger')
+                db.session.rollback()
+                current_app.logger.error(f'Registration error: {e}')
+                flash('An error occurred during registration. Please try again.', 'danger')
     
     return render_template('register.html', form=form)
 
@@ -64,27 +61,31 @@ def login():
             return redirect(url_for('admin.dashboard'))
         return redirect(url_for('voter.dashboard'))
     
-    form = LoginForm()
-    
-    if request.method == 'POST' and form.validate_on_submit():
-        user = User.query.filter_by(email=form.email.data).first()
+    with current_app.app_context():
+        form = LoginForm()
         
-        if user and user.check_password(form.password.data):
-            if not user.is_verified:
-                flash('Please verify your email before logging in.', 'warning')
-                return redirect(url_for('auth.login'))
+        if request.method == 'POST' and form.validate_on_submit():
+            # Support both email and username login
+            user = User.query.filter_by(email=form.email.data).first()
+            if not user:
+                user = User.query.filter_by(username=form.email.data).first()
             
-            login_user(user)
-            
-            next_page = request.args.get('next')
-            if next_page:
-                return redirect(next_page)
-            
-            if user.is_admin():
-                return redirect(url_for('admin.dashboard'))
-            return redirect(url_for('voter.dashboard'))
-        else:
-            flash('Login failed. Please check your email and password.', 'danger')
+            if user and user.check_password(form.password.data):
+                if not user.is_verified:
+                    flash('Please verify your email before logging in.', 'warning')
+                    return redirect(url_for('auth.login'))
+                
+                login_user(user)
+                
+                next_page = request.args.get('next')
+                if next_page:
+                    return redirect(next_page)
+                
+                if user.is_admin():
+                    return redirect(url_for('admin.dashboard'))
+                return redirect(url_for('voter.dashboard'))
+            else:
+                flash('Login failed. Please check your email and password.', 'danger')
     
     return render_template('login.html', form=form)
 
