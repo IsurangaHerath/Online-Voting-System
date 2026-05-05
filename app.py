@@ -49,6 +49,12 @@ def create_app(config_name='development'):
         db.create_all()
         create_default_admin()
 
+    # Set Permissions-Policy header to allow unload event
+    @app.after_request
+    def set_permissions_policy(response):
+        response.headers['Permissions-Policy'] = 'unload=*'
+        return response
+
     # Error handlers
     @app.errorhandler(404)
     def not_found_error(error):
@@ -309,10 +315,7 @@ class RegistrationForm(FlaskForm):
 
 
 class LoginForm(FlaskForm):
-    email = StringField('Email', validators=[
-        DataRequired(),
-        Email(message='Please enter a valid email address')
-    ])
+    email = StringField('Email or Username', validators=[DataRequired()])
     password = PasswordField('Password', validators=[DataRequired()])
     submit = SubmitField('Login')
 
